@@ -5,25 +5,27 @@ import {
   PowerPaintTask,
   Rect,
   ServerConfig,
-} from "@/lib/types"
-import { Settings } from "@/lib/states"
-import { convertToBase64, srcToFile } from "@/lib/utils"
-import axios from "axios"
+} from "@/lib/types";
+import { Settings } from "@/lib/states";
+import { convertToBase64, srcToFile } from "@/lib/utils";
+import axios from "axios";
 
 export const API_ENDPOINT = import.meta.env.DEV
   ? import.meta.env.VITE_BACKEND + "/api/v1"
-  : "/api/v1"
+  : "/api/v1";
+
+console.log("API_ENDPOINT =>", import.meta.env.VITE_BACKEND, API_ENDPOINT);
 
 const api = axios.create({
   baseURL: API_ENDPOINT,
-})
+});
 
 const throwErrors = async (res: any): Promise<never> => {
-  const errMsg = await res.json()
+  const errMsg = await res.json();
   throw new Error(
     `${errMsg.errors}\nPlease take a screenshot of the detailed error message in your terminal`
-  )
-}
+  );
+};
 
 export default async function inpaint(
   imageFile: File,
@@ -33,11 +35,11 @@ export default async function inpaint(
   mask: File | Blob,
   paintByExampleImage: File | null = null
 ) {
-  const imageBase64 = await convertToBase64(imageFile)
-  const maskBase64 = await convertToBase64(mask)
+  const imageBase64 = await convertToBase64(imageFile);
+  const maskBase64 = await convertToBase64(mask);
   const exampleImageBase64 = paintByExampleImage
     ? await convertToBase64(paintByExampleImage)
-    : null
+    : null;
 
   const res = await fetch(`${API_ENDPOINT}/inpaint`, {
     method: "POST",
@@ -91,37 +93,37 @@ export default async function inpaint(
         ? PowerPaintTask.outpainting
         : settings.powerpaintTask,
     }),
-  })
+  });
   if (res.ok) {
-    const blob = await res.blob()
+    const blob = await res.blob();
     return {
       blob: URL.createObjectURL(blob),
       seed: res.headers.get("X-Seed"),
-    }
+    };
   }
-  throw await throwErrors(res)
+  throw await throwErrors(res);
 }
 
 export async function getServerConfig(): Promise<ServerConfig> {
-  const res = await api.get(`/server-config`)
-  return res.data
+  const res = await api.get(`/server-config`);
+  return res.data;
 }
 
 export async function switchModel(name: string): Promise<ModelInfo> {
-  const res = await api.post(`/model`, { name })
-  return res.data
+  const res = await api.post(`/model`, { name });
+  return res.data;
 }
 
 export async function switchPluginModel(
   plugin_name: string,
   model_name: string
 ) {
-  return api.post(`/switch_plugin_model`, { plugin_name, model_name })
+  return api.post(`/switch_plugin_model`, { plugin_name, model_name });
 }
 
 export async function currentModel(): Promise<ModelInfo> {
-  const res = await api.get("/model")
-  return res.data
+  const res = await api.get("/model");
+  return res.data;
 }
 
 export async function runPlugin(
@@ -131,8 +133,8 @@ export async function runPlugin(
   upscale?: number,
   clicks?: number[][]
 ) {
-  const imageBase64 = await convertToBase64(imageFile)
-  const p = genMask ? "run_plugin_gen_mask" : "run_plugin_gen_image"
+  const imageBase64 = await convertToBase64(imageFile);
+  const p = genMask ? "run_plugin_gen_mask" : "run_plugin_gen_image";
   const res = await fetch(`${API_ENDPOINT}/${p}`, {
     method: "POST",
     headers: {
@@ -144,12 +146,12 @@ export async function runPlugin(
       scale: upscale,
       clicks,
     }),
-  })
+  });
   if (res.ok) {
-    const blob = await res.blob()
-    return { blob: URL.createObjectURL(blob) }
+    const blob = await res.blob();
+    return { blob: URL.createObjectURL(blob) };
   }
-  throw await throwErrors(res)
+  throw await throwErrors(res);
 }
 
 export async function getMediaFile(tab: string, filename: string) {
@@ -160,15 +162,15 @@ export async function getMediaFile(tab: string, filename: string) {
     {
       method: "GET",
     }
-  )
+  );
   if (res.ok) {
-    const blob = await res.blob()
+    const blob = await res.blob();
     const file = new File([blob], filename, {
       type: res.headers.get("Content-Type") ?? "image/png",
-    })
-    return file
+    });
+    return file;
   }
-  throw await throwErrors(res)
+  throw await throwErrors(res);
 }
 
 export async function getMediaBlob(tab: string, filename: string) {
@@ -179,17 +181,17 @@ export async function getMediaBlob(tab: string, filename: string) {
     {
       method: "GET",
     }
-  )
+  );
   if (res.ok) {
-    const blob = await res.blob()
-    return blob
+    const blob = await res.blob();
+    return blob;
   }
-  throw await throwErrors(res)
+  throw await throwErrors(res);
 }
 
 export async function getMedias(tab: string): Promise<Filename[]> {
-  const res = await api.get(`medias`, { params: { tab } })
-  return res.data
+  const res = await api.get(`medias`, { params: { tab } });
+  return res.data;
 }
 
 export async function downloadToOutput(
@@ -197,33 +199,33 @@ export async function downloadToOutput(
   filename: string,
   mimeType: string
 ) {
-  const file = await srcToFile(image.src, filename, mimeType)
-  const fd = new FormData()
-  fd.append("file", file)
+  const file = await srcToFile(image.src, filename, mimeType);
+  const fd = new FormData();
+  fd.append("file", file);
 
   try {
     const res = await fetch(`${API_ENDPOINT}/save_image`, {
       method: "POST",
       body: fd,
-    })
+    });
     if (!res.ok) {
-      throw await throwErrors(res)
+      throw await throwErrors(res);
     }
   } catch (error) {
-    throw new Error(`Something went wrong: ${error}`)
+    throw new Error(`Something went wrong: ${error}`);
   }
 }
 
 export async function getGenInfo(file: File): Promise<GenInfo> {
-  const fd = new FormData()
-  fd.append("file", file)
-  const res = await api.post(`/gen-info`, fd)
-  return res.data
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await api.post(`/gen-info`, fd);
+  return res.data;
 }
 
 export async function getSamplers(): Promise<string[]> {
-  const res = await api.post("/samplers")
-  return res.data
+  const res = await api.post("/samplers");
+  return res.data;
 }
 
 export async function postAdjustMask(
@@ -231,7 +233,7 @@ export async function postAdjustMask(
   operate: "expand" | "shrink" | "reverse",
   kernel_size: number
 ) {
-  const maskBase64 = await convertToBase64(mask)
+  const maskBase64 = await convertToBase64(mask);
   const res = await fetch(`${API_ENDPOINT}/adjust_mask`, {
     method: "POST",
     headers: {
@@ -242,10 +244,10 @@ export async function postAdjustMask(
       operate: operate,
       kernel_size: kernel_size,
     }),
-  })
+  });
   if (res.ok) {
-    const blob = await res.blob()
-    return blob
+    const blob = await res.blob();
+    return blob;
   }
-  throw await throwErrors(res)
+  throw await throwErrors(res);
 }
